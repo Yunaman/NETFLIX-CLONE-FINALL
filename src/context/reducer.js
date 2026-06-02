@@ -1,6 +1,7 @@
 export const initialState = {
   basket: [],
-  user: null,
+  user: { email: "demo@user.com", uid: "demo123" }, // Demo user logged in by default
+  orders: [],
 };
 
 // Selector
@@ -46,6 +47,12 @@ const reducer = (state, action) => {
       return {
         ...state,
         user: action.user,
+      };
+
+    case "ADD_ORDER":
+      return {
+        ...state,
+        orders: [action.order, ...state.orders],
       };
 
     default:

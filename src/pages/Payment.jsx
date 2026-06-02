@@ -1,91 +1,46 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import CheckoutProduct from "../components/CheckoutProduct";
 import { useStateValue } from "../context/StateProvider";
-import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import CurrencyFormat from "react-currency-format";
 import { getBasketTotal } from "../context/reducer";
-import axios from "../services/axios";
-import { db } from "../services/firebase";
-import { doc, setDoc } from "firebase/firestore";
 
 function Payment() {
   const [{ basket, user }, dispatch] = useStateValue();
   const navigate = useNavigate();
 
-  const stripe = useStripe();
-  const elements = useElements();
-
   const [succeeded, setSucceeded] = useState(false);
   const [processing, setProcessing] = useState("");
-  const [error, setError] = useState(null);
-  const [disabled, setDisabled] = useState(true);
-  const [clientSecret, setClientSecret] = useState("");
-
-  useEffect(() => {
-    // generate the special stripe secret which allows us to charge a customer
-    const getClientSecret = async () => {
-      const response = await axios({
-        method: "post",
-        // Stripe expects the total in a currencies subunits (e.g. cents)
-        url: `/payments/create?total=${getBasketTotal(basket) * 100}`,
-      });
-      setClientSecret(response.data.clientSecret);
-    };
-
-    if (basket.length > 0) {
-      getClientSecret();
-    }
-  }, [basket]);
-
-  console.log("THE SECRET IS >>>", clientSecret);
-  console.log("👱", user);
 
   const handleSubmit = async (event) => {
-    // do all the fancy stripe stuff...
     event.preventDefault();
     setProcessing(true);
 
-    await stripe
-      .confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: elements.getElement(CardElement),
-        },
-      })
-      .then(({ paymentIntent }) => {
-        // paymentIntent = payment confirmation
-
-        const orderRef = doc(
-          db,
-          "users",
-          user?.uid,
-          "orders",
-          paymentIntent.id
-        );
-
-        setDoc(orderRef, {
+    // Mock Payment Process
+    setTimeout(() => {
+      const order = {
+        id: "MOCK_ORDER_" + Math.random().toString(36).substr(2, 9),
+        data: {
           basket: basket,
-          amount: paymentIntent.amount,
-          created: paymentIntent.created,
-        });
+          amount: getBasketTotal(basket) * 100,
+          created: Math.floor(Date.now() / 1000),
+        },
+      };
 
-        setSucceeded(true);
-        setError(null);
-        setProcessing(false);
-
-        dispatch({
-          type: "EMPTY_BASKET",
-        });
-
-        navigate("/orders", { replace: true });
+      dispatch({
+        type: "ADD_ORDER",
+        order: order,
       });
-  };
 
-  const handleChange = (event) => {
-    // Listen for changes in the CardElement
-    // and display any errors as the customer types their card details
-    setDisabled(event.empty);
-    setError(event.error ? event.error.message : "");
+      setSucceeded(true);
+      setProcessing(false);
+
+      dispatch({
+        type: "EMPTY_BASKET",
+      });
+
+      navigate("/orders", { replace: true });
+    }, 2000);
   };
 
   return (
@@ -101,8 +56,8 @@ function Payment() {
           </div>
           <div className="payment__address">
             <p>{user?.email}</p>
-            <p>123 React Lane</p>
-            <p>Los Angeles, CA</p>
+            <p>123 Demo Street</p>
+            <p>San Francisco, CA</p>
           </div>
         </div>
 
@@ -126,11 +81,13 @@ function Payment() {
 
         <div className="payment__section">
           <div className="payment__title">
-            <h3>Payment Method</h3>
+            <h3>Payment Method (Demo Mode)</h3>
           </div>
           <div className="payment__details">
             <form onSubmit={handleSubmit}>
-              <CardElement onChange={handleChange} />
+              <div className="payment__mockCard">
+                 <p>Demo Card: **** **** **** 4242</p>
+              </div>
 
               <div className="payment__priceContainer">
                 <CurrencyFormat
@@ -141,13 +98,10 @@ function Payment() {
                   thousandSeparator={true}
                   prefix={"$"}
                 />
-                <button disabled={processing || disabled || succeeded}>
+                <button disabled={processing || succeeded || basket.length === 0}>
                   <span>{processing ? <p>Processing</p> : "Buy Now"}</span>
                 </button>
               </div>
-
-              {/* Errors */}
-              {error && <div>{error}</div>}
             </form>
           </div>
         </div>
