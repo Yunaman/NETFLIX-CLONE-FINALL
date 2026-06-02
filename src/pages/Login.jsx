@@ -1,37 +1,33 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { auth } from "../services/firebase";
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-} from "firebase/auth";
+import { useStateValue } from "../context/StateProvider";
 
 function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [, dispatch] = useStateValue();
 
   const signIn = (e) => {
     e.preventDefault();
 
-    signInWithEmailAndPassword(auth, email, password)
-      .then(() => {
-        navigate("/");
-      })
-      .catch((error) => alert(error.message));
+    // Mock Login
+    dispatch({
+      type: "SET_USER",
+      user: { email: email || "demo@user.com", uid: "demo123" },
+    });
+    navigate("/");
   };
 
   const register = (e) => {
     e.preventDefault();
 
-    createUserWithEmailAndPassword(auth, email, password)
-      .then((res) => {
-        // it successfully created a new user with email and password
-        if (res) {
-          navigate("/");
-        }
-      })
-      .catch((error) => alert(error.message));
+    // Mock Registration
+    dispatch({
+      type: "SET_USER",
+      user: { email: email || "new@user.com", uid: "new123" },
+    });
+    navigate("/");
   };
 
   return (
@@ -45,7 +41,7 @@ function Login() {
       </Link>
 
       <div className="login__container">
-        <h1>Sign-in</h1>
+        <h1>Sign-in (Demo Mode)</h1>
 
         <form>
           <h5>E-mail</h5>
@@ -72,7 +68,7 @@ function Login() {
         </form>
 
         <p>
-          By signing-in you agree to the AMAZON CLONE Conditions of Use & Sale.
+          By signing-in you agree to the AMAZON CLONE (DEMO) Conditions of Use & Sale.
           Please see our Privacy Notice, our Cookies Notice and our
           Interest-Based Ads Notice.
         </p>

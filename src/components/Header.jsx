@@ -1,15 +1,16 @@
-
 import { Link } from "react-router-dom";
 import { Search, ShoppingBasket } from "lucide-react";
 import { useStateValue } from "../context/StateProvider";
-import { auth } from "../services/firebase";
 
 function Header() {
-  const [{ basket, user }] = useStateValue();
+  const [{ basket, user }, dispatch] = useStateValue();
 
   const handleAuthenticaton = () => {
     if (user) {
-      auth.signOut();
+      dispatch({
+        type: "SET_USER",
+        user: null,
+      });
     }
   };
 
@@ -36,7 +37,7 @@ function Header() {
       </div>
 
       <div className="header__nav">
-        <Link to={!user && "/login"} className="header__option">
+        <Link to={user ? "/" : "/login"} className="header__option">
           <div onClick={handleAuthenticaton} className="header__option">
             <span className="header__optionLineOne">
               Hello {!user ? "Guest" : user.email}
